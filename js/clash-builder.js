@@ -1,4 +1,4 @@
-import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, durationToSeconds, resolveTcbLabel, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
+import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, durationToSeconds, resolveTcbLabel, resolveNodeName, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
 
 const CLASH_COUNTRY_RULES = {
   ir: {
@@ -180,7 +180,8 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
       }
 
       if (useVless) {
-        const tag = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const tag = resolveNodeName(jsonName, nodeLabel);
         const proxy = { name: tag, type: 'vless', uuid: token, ...baseProxy };
         if (isTls) {
           proxy.servername = randomizeCase(dom);
@@ -189,13 +190,14 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
         proxies.push(proxy);
         proxyTags.push(tag);
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
           proxies.push(buildChainProxyClash(parsedChain, tag, chainTag));
           chainProxyTags.push(chainTag);
         }
       }
       if (useTrojan) {
-        const tag = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const tag = resolveNodeName(jsonName, nodeLabel);
         const proxy = { name: tag, type: 'trojan', password: password, ...baseProxy };
         if (isTls) {
           proxy.sni = randomizeCase(dom);
@@ -204,7 +206,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
         proxies.push(proxy);
         proxyTags.push(tag);
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
           proxies.push(buildChainProxyClash(parsedChain, tag, chainTag));
           chainProxyTags.push(chainTag);
         }
@@ -235,27 +237,29 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
         };
 
         if (useVless) {
-          const tag = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const tag = resolveNodeName(jsonName, nodeLabel);
           const proxy = { name: tag, type: 'vless', uuid: token, ...baseProxy };
           proxy.servername = randomizeCase(customDomain);
           if (echEnable) proxy['ech-opts'] = { enable: true, 'query-server-name': customDomain };
           proxies.push(proxy);
           proxyTags.push(tag);
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
             proxies.push(buildChainProxyClash(parsedChain, tag, chainTag));
             chainProxyTags.push(chainTag);
           }
         }
         if (useTrojan) {
-          const tag = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const tag = resolveNodeName(jsonName, nodeLabel);
           const proxy = { name: tag, type: 'trojan', password: password, ...baseProxy };
           proxy.sni = randomizeCase(customDomain);
           if (echEnable) proxy['ech-opts'] = { enable: true, 'query-server-name': customDomain };
           proxies.push(proxy);
           proxyTags.push(tag);
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
             proxies.push(buildChainProxyClash(parsedChain, tag, chainTag));
             chainProxyTags.push(chainTag);
           }
@@ -265,7 +269,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
   }
 
   const urltestTag = resolveTcbLabel(jsonName, echEnable, fragEnable, domainMarkApplies) + (parsedChain ? ' ⛓️' : '');
-  const selectorTag = parsedChain ? 'Best Ping 🚀 ⛓️' : 'Best Ping 🚀';
+  const selectorTag = resolveNodeName(jsonName, parsedChain ? 'Best Ping 🚀 ⛓️' : 'Best Ping 🚀');
   const activeProxyTags = parsedChain ? chainProxyTags : proxyTags;
   const selectorTags = [urltestTag, ...activeProxyTags];
 
