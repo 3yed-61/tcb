@@ -39,6 +39,8 @@ jobs:
         run: bash fetch-cores.sh "$CORES_DIR" pinned
       - name: UI
         run: node ui.mjs
+      - name: Config naming
+        run: node config-names.mjs
       - name: Media regression
         run: node media-regression.mjs
       - name: Android boundary
