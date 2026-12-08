@@ -572,24 +572,24 @@ function gen() {
         tlsPorts.forEach(port => {
           if (protocols.vless) {
             const label = `VLESS-${ipLabel}-TLS${port}-${fp}`;
-            allC.push({ cfg: buildConfig(token, dom, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport), tag: `VLESS-TLS-${port}`, tagColor: 'var(--blue)' });
+            allC.push({ cfg: buildConfig(token, dom, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport, settings.jsonName), tag: `VLESS-TLS-${port}`, tagColor: 'var(--blue)' });
             tlsCount++;
           }
           if (protocols.trojan) {
             const label = `TROJAN-${ipLabel}-TLS${port}-${fp}`;
-            allC.push({ cfg: buildTrojanConfig(password, dom, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport), tag: `TROJAN-TLS-${port}`, tagColor: 'var(--green)' });
+            allC.push({ cfg: buildTrojanConfig(password, dom, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.jsonName), tag: `TROJAN-TLS-${port}`, tagColor: 'var(--green)' });
             tlsCount++;
           }
         });
         wsPorts.forEach(port => {
           if (protocols.vless) {
             const label = `VLESS-${ipLabel}-WS${port}`;
-            allC.push({ cfg: buildConfig(token, dom, ip, port, 'none', '', settings.basePath, label, false, '', settings.transport), tag: `VLESS-WS-${port}`, tagColor: 'var(--orange)' });
+            allC.push({ cfg: buildConfig(token, dom, ip, port, 'none', '', settings.basePath, label, false, '', settings.transport, settings.jsonName), tag: `VLESS-WS-${port}`, tagColor: 'var(--orange)' });
             wsCount++;
           }
           if (protocols.trojan) {
             const label = `TROJAN-${ipLabel}-WS${port}`;
-            allC.push({ cfg: buildTrojanConfig(password, dom, ip, port, 'none', '', settings.basePath, label, false, '', settings.transport), tag: `TROJAN-WS-${port}`, tagColor: 'var(--yellow)' });
+            allC.push({ cfg: buildTrojanConfig(password, dom, ip, port, 'none', '', settings.basePath, label, false, '', settings.jsonName), tag: `TROJAN-WS-${port}`, tagColor: 'var(--yellow)' });
             wsCount++;
           }
         });
@@ -601,12 +601,12 @@ function gen() {
           tlsPorts.forEach(port => {
             if (protocols.vless) {
               const label = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
-              allC.push({ cfg: buildConfig(token, settings.customDomain, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport), tag: `VLESS-TLS-${port}-D`, tagColor: 'var(--blue)' });
+              allC.push({ cfg: buildConfig(token, settings.customDomain, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport, settings.jsonName), tag: `VLESS-TLS-${port}-D`, tagColor: 'var(--blue)' });
               tlsCount++;
             }
             if (protocols.trojan) {
               const label = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
-              allC.push({ cfg: buildTrojanConfig(password, settings.customDomain, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.transport), tag: `TROJAN-TLS-${port}-D`, tagColor: 'var(--green)' });
+              allC.push({ cfg: buildTrojanConfig(password, settings.customDomain, ip, port, 'tls', fp, settings.basePath, label, settings.echEnable, settings.echDns, settings.jsonName), tag: `TROJAN-TLS-${port}-D`, tagColor: 'var(--green)' });
               tlsCount++;
             }
           });
