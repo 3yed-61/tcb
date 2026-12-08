@@ -180,7 +180,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
       }
 
       if (useVless) {
-        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}`;
         const tag = resolveNodeName(jsonName, nodeLabel);
         const proxy = { name: tag, type: 'vless', uuid: token, ...baseProxy };
         if (isTls) {
@@ -196,7 +196,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
         }
       }
       if (useTrojan) {
-        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}`;
         const tag = resolveNodeName(jsonName, nodeLabel);
         const proxy = { name: tag, type: 'trojan', password: password, ...baseProxy };
         if (isTls) {
@@ -237,7 +237,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
         };
 
         if (useVless) {
-          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-D`;
           const tag = resolveNodeName(jsonName, nodeLabel);
           const proxy = { name: tag, type: 'vless', uuid: token, ...baseProxy };
           proxy.servername = randomizeCase(customDomain);
@@ -251,7 +251,7 @@ export function buildClashConfig(token, password, dom, ips, tlsPorts, wsPorts, f
           }
         }
         if (useTrojan) {
-          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-D`;
           const tag = resolveNodeName(jsonName, nodeLabel);
           const proxy = { name: tag, type: 'trojan', password: password, ...baseProxy };
           proxy.sni = randomizeCase(customDomain);
