@@ -99,7 +99,7 @@ export function resolveTcbLabel(jsonName, echEnable, fragEnable, customDomainUse
 export function resolveNodeName(configName, nodeName, fallbackPrefix = '') {
   const prefix = typeof configName === 'string' ? configName.trim() : '';
   const name = String(nodeName ?? '');
-  return prefix ? `${prefix} - ${name}` : `${fallbackPrefix}${name}`;
+  return prefix ? `${prefix} -${name}` : `${fallbackPrefix}${name}`;
 }
 
 const LAN_AUTH_MAX_BYTES = 255;
