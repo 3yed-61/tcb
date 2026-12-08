@@ -253,6 +253,15 @@ const resultsOf = async () => { click('gb'); await sleep(700); return { xray: aw
 const inboundOf = (o) => ({ x: JSON.parse(o.xray).inbounds[0].settings, s: JSON.parse(o.sing).inbounds.find((i) => i.tag === 'mixed-in'), c: JSON.parse(o.clash) });
 setVal('wdom', 'myworker.someone.workers.dev');
 setVal('ips', '104.16.0.1');
+setVal('jsonName', 'MyVPN');
+const namedResults = await resultsOf();
+const namedRows = [...$('lAll').querySelectorAll('.ctx')].map((el) => el.textContent);
+const namedXray = JSON.parse(namedResults.xray);
+const namedSingbox = JSON.parse(namedResults.sing);
+const namedClash = JSON.parse(namedResults.clash);
+check('config name: each generated VLESS/Trojan link carries the custom name', namedRows.length > 0 && namedRows.every((link) => decodeURIComponent(link.slice(link.indexOf('#') + 1)).startsWith('MyVPN - ')));
+check('config name: Xray, Sing-box and Clash generated nodes carry the custom name', namedXray.outbounds.filter((item) => ['vless', 'trojan'].includes(item.protocol)).every((item) => item.tag.startsWith('MyVPN - ')) && namedSingbox.outbounds.filter((item) => ['vless', 'trojan'].includes(item.type)).every((item) => item.tag.startsWith('MyVPN - ')) && namedClash.proxies.every((item) => item.name.startsWith('MyVPN - ')));
+setVal('jsonName', '');
 check('lan auth: boxes hidden by default', $('lanAuthWrap').style.display === 'none' && $('lanUsername').value === '' && $('lanPassword').value === '' && $('lanPassword').type === 'password');
 $('lanAccess').value = '1'; $('lanAccess').dispatchEvent(new w.Event('change', { bubbles: true }));
 check('lan auth: boxes shown when Allow LAN is enabled', $('lanAuthWrap').style.display === '');
