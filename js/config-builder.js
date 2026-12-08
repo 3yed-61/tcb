@@ -1,6 +1,6 @@
-import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, resolveTcbLabel, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
+import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, resolveTcbLabel, resolveNodeName, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
 
-export function buildConfig(token, dom, ip, port, security, fp, path, label, echActive, echDns, transport) {
+export function buildConfig(token, dom, ip, port, security, fp, path, label, echActive, echDns, transport, jsonName = '') {
   const h = ip.includes(':') ? `[${ip}]` : ip;
   const isXhttp = transport === 'xhttp';
   const params = new URLSearchParams(isXhttp ? {
@@ -18,11 +18,11 @@ export function buildConfig(token, dom, ip, port, security, fp, path, label, ech
       params.set('ech', echDns);
     }
   }
-  const name = encodeURIComponent(`TCB-${label}`);
+  const name = encodeURIComponent(resolveNodeName(jsonName, label, 'TCB-'));
   return `vless://${token}@${h}:${port}?${params}#${name}`;
 }
 
-export function buildTrojanConfig(password, dom, ip, port, security, fp, path, label, echActive, echDns) {
+export function buildTrojanConfig(password, dom, ip, port, security, fp, path, label, echActive, echDns, jsonName = '') {
   const h = ip.includes(':') ? `[${ip}]` : ip;
   const edPath = path + '?ed=2560';
   const params = new URLSearchParams({
@@ -37,7 +37,7 @@ export function buildTrojanConfig(password, dom, ip, port, security, fp, path, l
       params.set('ech', echDns);
     }
   }
-  const name = encodeURIComponent(`TCB-${label}`);
+  const name = encodeURIComponent(resolveNodeName(jsonName, label, 'TCB-'));
   return `trojan://${encodeURIComponent(password)}@${h}:${port}?${params}#${name}`;
 }
 
@@ -257,7 +257,7 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
   ips.forEach(ip => {
     tlsPorts.map(p => ({ port: p, security: 'tls' })).forEach(({ port, security }) => {
       if (useVless) {
-        const tag = 'vless-proxy-' + idx;
+        const tag = resolveNodeName(jsonName, 'vless-proxy-' + idx);
         if (!firstProxyTag) firstProxyTag = tag;
         outbounds.push({
           mux: { concurrency: -1, enabled: false },
@@ -267,13 +267,13 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
           tag: tag
         });
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-vless-proxy-' + idx);
           if (!firstChainTag) firstChainTag = chainTag;
           outbounds.push(buildChainOutboundXray(parsedChain, tag, chainTag));
         }
       }
       if (useTrojan) {
-        const tag = 'trojan-proxy-' + idx;
+        const tag = resolveNodeName(jsonName, 'trojan-proxy-' + idx);
         if (!firstProxyTag) firstProxyTag = tag;
         outbounds.push({
           mux: { concurrency: -1, enabled: false },
@@ -283,7 +283,7 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
           tag: tag
         });
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-trojan-proxy-' + idx);
           if (!firstChainTag) firstChainTag = chainTag;
           outbounds.push(buildChainOutboundXray(parsedChain, tag, chainTag));
         }
@@ -298,7 +298,7 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
     ips.forEach(ip => {
       tlsPorts.forEach(port => {
         if (useVless) {
-          const tag = 'vless-proxy-d-' + idxD;
+          const tag = resolveNodeName(jsonName, 'vless-proxy-d-' + idxD);
           if (!firstProxyTag) firstProxyTag = tag;
           outbounds.push({
             mux: { concurrency: -1, enabled: false },
@@ -308,13 +308,13 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
             tag: tag
           });
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-vless-proxy-d-' + idxD);
             if (!firstChainTag) firstChainTag = chainTag;
             outbounds.push(buildChainOutboundXray(parsedChain, tag, chainTag));
           }
         }
         if (useTrojan) {
-          const tag = 'trojan-proxy-d-' + idxD;
+          const tag = resolveNodeName(jsonName, 'trojan-proxy-d-' + idxD);
           if (!firstProxyTag) firstProxyTag = tag;
           outbounds.push({
             mux: { concurrency: -1, enabled: false },
@@ -324,7 +324,7 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
             tag: tag
           });
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-trojan-proxy-d-' + idxD);
             if (!firstChainTag) firstChainTag = chainTag;
             outbounds.push(buildChainOutboundXray(parsedChain, tag, chainTag));
           }
@@ -336,11 +336,11 @@ export function buildJsonConfig(token, password, dom, ips, tlsPorts, wsPorts, fp
 
   const balancerSelector = [];
   if (parsedChain) {
-    if (useVless) balancerSelector.push('chain-vless-proxy-');
-    if (useTrojan) balancerSelector.push('chain-trojan-proxy-');
+    if (useVless) balancerSelector.push(resolveNodeName(jsonName, 'chain-vless-proxy-'));
+    if (useTrojan) balancerSelector.push(resolveNodeName(jsonName, 'chain-trojan-proxy-'));
   } else {
-    if (useVless) balancerSelector.push('vless-proxy-');
-    if (useTrojan) balancerSelector.push('trojan-proxy-');
+    if (useVless) balancerSelector.push(resolveNodeName(jsonName, 'vless-proxy-'));
+    if (useTrojan) balancerSelector.push(resolveNodeName(jsonName, 'trojan-proxy-'));
   }
   const balancerFallbackTag = parsedChain ? firstChainTag : firstProxyTag;
 
