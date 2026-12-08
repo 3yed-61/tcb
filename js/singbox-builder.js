@@ -1,4 +1,4 @@
-import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, durationToSeconds, resolveTcbLabel, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
+import { randomizeCase, resolveSelectedCountries, resolveSelectedBlockRules, resolveSelectedSanctionRules, durationToSeconds, resolveTcbLabel, resolveNodeName, resolveLanAuth, resolveLogLevel } from './proxy-utils.js';
 
 function isDomainAddr(addr) {
   return /^(?!-)(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,}$/.test(addr);
@@ -195,21 +195,23 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
       if (domainResolver) baseOutbound.domain_resolver = domainResolver;
 
       if (useVless) {
-        const tag = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const tag = resolveNodeName(jsonName, nodeLabel);
         outbounds.push({ type: 'vless', tag: tag, uuid: token, packet_encoding: '', ...baseOutbound });
         proxyTags.push(tag);
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
           outbounds.push(buildChainOutboundSingbox(parsedChain, tag, chainTag));
           chainProxyTags.push(chainTag);
         }
       }
       if (useTrojan) {
-        const tag = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const tag = resolveNodeName(jsonName, nodeLabel);
         outbounds.push({ type: 'trojan', tag: tag, password: password, ...baseOutbound });
         proxyTags.push(tag);
         if (parsedChain) {
-          const chainTag = 'chain-' + tag;
+          const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
           outbounds.push(buildChainOutboundSingbox(parsedChain, tag, chainTag));
           chainProxyTags.push(chainTag);
         }
@@ -251,21 +253,23 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
         if (domainResolver) baseOutbound.domain_resolver = domainResolver;
 
         if (useVless) {
-          const tag = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const tag = resolveNodeName(jsonName, nodeLabel);
           outbounds.push({ type: 'vless', tag: tag, uuid: token, packet_encoding: '', ...baseOutbound });
           proxyTags.push(tag);
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
             outbounds.push(buildChainOutboundSingbox(parsedChain, tag, chainTag));
             chainProxyTags.push(chainTag);
           }
         }
         if (useTrojan) {
-          const tag = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const tag = resolveNodeName(jsonName, nodeLabel);
           outbounds.push({ type: 'trojan', tag: tag, password: password, ...baseOutbound });
           proxyTags.push(tag);
           if (parsedChain) {
-            const chainTag = 'chain-' + tag;
+            const chainTag = resolveNodeName(jsonName, 'chain-' + nodeLabel);
             outbounds.push(buildChainOutboundSingbox(parsedChain, tag, chainTag));
             chainProxyTags.push(chainTag);
           }
@@ -275,7 +279,7 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
   }
 
   const urltestTag = resolveTcbLabel(jsonName, echEnable, fragEnable, domainMarkApplies) + (parsedChain ? ' ⛓️' : '');
-  const selectorTag = parsedChain ? 'Best Ping 🚀 ⛓️' : 'Best Ping 🚀';
+  const selectorTag = resolveNodeName(jsonName, parsedChain ? 'Best Ping 🚀 ⛓️' : 'Best Ping 🚀');
   const activeProxyTags = parsedChain ? chainProxyTags : proxyTags;
 
   outbounds.push({
