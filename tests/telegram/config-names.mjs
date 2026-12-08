@@ -91,14 +91,16 @@ function assertAllReferencesExist(names, references, label) {
 }
 
 // Single VLESS/Trojan URI labels.
-const vlessNamed = buildConfig(TOKEN, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'VLESS-IP1-TLS443-chrome', true, 'https://cloudflare-dns.com/dns-query', 'ws', CONFIG_NAME);
-const trojanNamed = buildTrojanConfig(PASSWORD, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'TROJAN-IP1-TLS443-chrome', true, 'https://cloudflare-dns.com/dns-query', CONFIG_NAME);
-assert.equal(decodeURIComponent(vlessNamed.split('#')[1]), 'MyVPN - VLESS-IP1-TLS443-chrome');
-assert.equal(decodeURIComponent(trojanNamed.split('#')[1]), 'MyVPN - TROJAN-IP1-TLS443-chrome');
-const vlessDefault = buildConfig(TOKEN, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'VLESS-IP1-TLS443-chrome', false, '', 'ws');
-const trojanDefault = buildTrojanConfig(PASSWORD, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'TROJAN-IP1-TLS443-chrome', false, '');
-assert.equal(decodeURIComponent(vlessDefault.split('#')[1]), 'TCB-VLESS-IP1-TLS443-chrome');
-assert.equal(decodeURIComponent(trojanDefault.split('#')[1]), 'TCB-TROJAN-IP1-TLS443-chrome');
+const vlessNamed = buildConfig(TOKEN, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'VLESS-IP1-TLS443', true, 'https://cloudflare-dns.com/dns-query', 'ws', CONFIG_NAME);
+const trojanNamed = buildTrojanConfig(PASSWORD, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'TROJAN-IP1-TLS443', true, 'https://cloudflare-dns.com/dns-query', CONFIG_NAME);
+assert.equal(decodeURIComponent(vlessNamed.split('#')[1]), 'MyVPN - VLESS-IP1-TLS443');
+assert.equal(decodeURIComponent(trojanNamed.split('#')[1]), 'MyVPN - TROJAN-IP1-TLS443');
+assert.equal(new URL(vlessNamed).searchParams.get('fp'), FP, 'VLESS URI should retain the selected fingerprint parameter');
+assert.equal(new URL(trojanNamed).searchParams.get('fp'), FP, 'Trojan URI should retain the selected fingerprint parameter');
+const vlessDefault = buildConfig(TOKEN, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'VLESS-IP1-TLS443', false, '', 'ws');
+const trojanDefault = buildTrojanConfig(PASSWORD, DOMAIN, IPS[0], 443, 'tls', FP, '/', 'TROJAN-IP1-TLS443', false, '');
+assert.equal(decodeURIComponent(vlessDefault.split('#')[1]), 'TCB-VLESS-IP1-TLS443');
+assert.equal(decodeURIComponent(trojanDefault.split('#')[1]), 'TCB-TROJAN-IP1-TLS443');
 
 for (const useChain of [false, true]) {
   const settings = makeSettings({ parsedChain: useChain ? chain : null, customDomainUsed: true });
@@ -107,6 +109,7 @@ for (const useChain of [false, true]) {
   const xray = parseJsonConfig(buildJsonConfig(TOKEN, PASSWORD, DOMAIN, IPS, TLS_PORTS, WS_PORTS, FP, settings, PROTOCOLS), 'Xray');
   const xrayProxyOutbounds = xray.outbounds.filter((item) => ['vless', 'trojan'].includes(item.protocol));
   assertNamesPrefixed(xrayProxyOutbounds.map((item) => item.tag), CONFIG_NAME, 'Xray proxy outbound');
+  assert.ok(xrayProxyOutbounds.every((item) => !item.tag.toLowerCase().includes(FP)), 'Xray node names must not include the TLS fingerprint');
   assert.ok(xrayProxyOutbounds.some((item) => item.tag.includes('-d-')), 'Xray custom-domain outbounds should also receive the name prefix');
   const xrayBalancer = xray.routing.balancers[0];
   const xraySelected = xray.outbounds.filter((item) => xrayBalancer.selector.some((prefix) => item.tag.startsWith(prefix)));
@@ -117,6 +120,7 @@ for (const useChain of [false, true]) {
   if (useChain) {
     const xrayChainOutbounds = xray.outbounds.filter((item) => item.tag.startsWith(`${CONFIG_NAME} - chain-`));
     assertNamesPrefixed(xrayChainOutbounds.map((item) => item.tag), CONFIG_NAME, 'Xray chain outbound');
+    assert.ok(xrayChainOutbounds.every((item) => !item.tag.toLowerCase().includes(FP)), 'Xray chain names must not include the TLS fingerprint');
     assert.ok(xrayChainOutbounds.every((item) => xrayBalancer.selector.some((prefix) => item.tag.startsWith(prefix))), 'Xray chain outbounds must match the balancer selector');
     assert.ok(xrayChainOutbounds.every((item) => xrayProxyOutbounds.some((base) => item.streamSettings.sockopt.dialerProxy === base.tag)), 'Xray chain dialer references must resolve');
   }
@@ -127,6 +131,10 @@ for (const useChain of [false, true]) {
   const singboxSelector = singbox.outbounds.find((item) => item.type === 'selector');
   const singboxProxyOutbounds = singbox.outbounds.filter((item) => ['vless', 'trojan'].includes(item.type));
   assertNamesPrefixed(singboxProxyOutbounds.map((item) => item.tag), CONFIG_NAME, 'Sing-box proxy outbound');
+  assert.ok(singboxProxyOutbounds.every((item) => !item.tag.toLowerCase().includes(FP)), 'Sing-box node names must not include the TLS fingerprint');
+  const singboxTlsOutbounds = singboxProxyOutbounds.filter((item) => item.tls?.enabled);
+  assert.ok(singboxTlsOutbounds.length > 0, 'Sing-box should include TLS proxy outbounds');
+  assert.ok(singboxTlsOutbounds.every((item) => item.tls.utls.fingerprint === FP), 'Sing-box TLS outbounds should retain the selected fingerprint');
   assert.ok(singboxProxyOutbounds.some((item) => item.tag.endsWith('-D')), 'Sing-box custom-domain outbounds should also receive the name prefix');
   assert.equal(singboxSelector.tag, `${CONFIG_NAME} - ${useChain ? 'Best Ping 🚀 ⛓️' : 'Best Ping 🚀'}`);
   assert.ok(singboxSelector.outbounds.includes(singboxUrltest.tag), 'Sing-box selector must include the urltest outbound');
@@ -137,6 +145,7 @@ for (const useChain of [false, true]) {
   if (useChain) {
     const singboxChainOutbounds = singbox.outbounds.filter((item) => item.tag.startsWith(`${CONFIG_NAME} - chain-`));
     assertNamesPrefixed(singboxChainOutbounds.map((item) => item.tag), CONFIG_NAME, 'Sing-box chain outbound');
+    assert.ok(singboxChainOutbounds.every((item) => !item.tag.toLowerCase().includes(FP)), 'Sing-box chain names must not include the TLS fingerprint');
     for (const item of singboxChainOutbounds) {
       assert.ok(singboxProxyOutbounds.some((base) => base.tag === item.detour), `Sing-box chain detour does not resolve: ${item.detour}`);
     }
@@ -150,6 +159,10 @@ for (const useChain of [false, true]) {
   const clashProxyNames = clash.proxies.map((item) => item.name);
   const directProxyNames = clash.proxies.filter((item) => !item.name.startsWith(`${CONFIG_NAME} - chain-`)).map((item) => item.name);
   assertNamesPrefixed(directProxyNames, CONFIG_NAME, 'Clash proxy');
+  assert.ok(directProxyNames.every((name) => !name.toLowerCase().includes(FP)), 'Clash proxy names must not include the TLS fingerprint');
+  const clashTlsProxies = clash.proxies.filter((item) => !item.name.startsWith(`${CONFIG_NAME} - chain-`) && item.tls === true);
+  assert.ok(clashTlsProxies.length > 0, 'Clash should include TLS proxy entries');
+  assert.ok(clashTlsProxies.every((item) => item['client-fingerprint'] === FP), 'Clash TLS proxies should retain the selected fingerprint');
   assert.ok(directProxyNames.some((name) => name.endsWith('-D')), 'Clash custom-domain proxies should also receive the name prefix');
   assert.ok(clashSelector, 'Clash selector group should use the custom name');
   assert.ok(clashUrltest, 'Clash url-test group should exist');
@@ -158,6 +171,7 @@ for (const useChain of [false, true]) {
   if (useChain) {
     const clashChainProxies = clash.proxies.filter((item) => item.name.startsWith(`${CONFIG_NAME} - chain-`));
     assertNamesPrefixed(clashChainProxies.map((item) => item.name), CONFIG_NAME, 'Clash chain proxy');
+    assert.ok(clashChainProxies.every((item) => !item.name.toLowerCase().includes(FP)), 'Clash chain names must not include the TLS fingerprint');
     for (const item of clashChainProxies) {
       assert.ok(clashProxyNames.includes(item['dialer-proxy']), `Clash dialer-proxy reference does not resolve: ${item['dialer-proxy']}`);
     }
@@ -170,10 +184,10 @@ const defaultXray = parseJsonConfig(buildJsonConfig(TOKEN, PASSWORD, DOMAIN, IPS
 assert.ok(defaultXray.outbounds.some((item) => item.tag === 'vless-proxy-1'));
 assert.ok(defaultXray.routing.balancers[0].selector.includes('vless-proxy-'));
 const defaultSingbox = parseJsonConfig(buildSingboxConfig(TOKEN, PASSWORD, DOMAIN, IPS, TLS_PORTS, WS_PORTS, FP, defaults, PROTOCOLS), 'Sing-box default');
-assert.ok(defaultSingbox.outbounds.some((item) => item.tag === 'VLESS-IP1-TLS443-chrome'));
+assert.ok(defaultSingbox.outbounds.some((item) => item.tag === 'VLESS-IP1-TLS443'));
 assert.ok(defaultSingbox.outbounds.some((item) => item.tag === 'Best Ping 🚀'));
 const defaultClash = parseJsonConfig(buildClashConfig(TOKEN, PASSWORD, DOMAIN, IPS, TLS_PORTS, WS_PORTS, FP, defaults, PROTOCOLS), 'Clash default');
-assert.ok(defaultClash.proxies.some((item) => item.name === 'VLESS-IP1-TLS443-chrome'));
+assert.ok(defaultClash.proxies.some((item) => item.name === 'VLESS-IP1-TLS443'));
 assert.ok(defaultClash['proxy-groups'].some((item) => item.name === 'Best Ping 🚀'));
 
 console.log('Config naming tests passed (links, Xray, Sing-box, Clash, defaults, and Chain references).');
