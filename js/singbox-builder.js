@@ -195,7 +195,7 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
       if (domainResolver) baseOutbound.domain_resolver = domainResolver;
 
       if (useVless) {
-        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `VLESS-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}`;
         const tag = resolveNodeName(jsonName, nodeLabel);
         outbounds.push({ type: 'vless', tag: tag, uuid: token, packet_encoding: '', ...baseOutbound });
         proxyTags.push(tag);
@@ -206,7 +206,7 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
         }
       }
       if (useTrojan) {
-        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}${isTls ? '-' + fp : ''}`;
+        const nodeLabel = `TROJAN-${ipLabel}-${isTls ? 'TLS' : 'WS'}${port}`;
         const tag = resolveNodeName(jsonName, nodeLabel);
         outbounds.push({ type: 'trojan', tag: tag, password: password, ...baseOutbound });
         proxyTags.push(tag);
@@ -253,7 +253,7 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
         if (domainResolver) baseOutbound.domain_resolver = domainResolver;
 
         if (useVless) {
-          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `VLESS-${ipLabel}-TLS${port}-D`;
           const tag = resolveNodeName(jsonName, nodeLabel);
           outbounds.push({ type: 'vless', tag: tag, uuid: token, packet_encoding: '', ...baseOutbound });
           proxyTags.push(tag);
@@ -264,7 +264,7 @@ export function buildSingboxConfig(token, password, dom, ips, tlsPorts, wsPorts,
           }
         }
         if (useTrojan) {
-          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-${fp}-D`;
+          const nodeLabel = `TROJAN-${ipLabel}-TLS${port}-D`;
           const tag = resolveNodeName(jsonName, nodeLabel);
           outbounds.push({ type: 'trojan', tag: tag, password: password, ...baseOutbound });
           proxyTags.push(tag);
